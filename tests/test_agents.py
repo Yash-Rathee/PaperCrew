@@ -57,9 +57,14 @@ def test_critic_agent_scores_in_range(sample_papers):
 
 
 def test_gap_finder_returns_nonempty_statement(sample_papers):
-    gap = run_gap_finder(sample_papers)
+    gap, chart = run_gap_finder(sample_papers)
     assert isinstance(gap, str)
     assert len(gap.strip()) > 0
+    # chart may be None if no sparse region was found, but if present
+    # it should be a real matplotlib figure, not a stray string/etc.
+    if chart is not None:
+        import matplotlib.figure
+        assert isinstance(chart, matplotlib.figure.Figure)
 
 
 def test_trend_agent_handles_small_corpus(sample_papers):
@@ -73,5 +78,6 @@ def test_trend_agent_handles_small_corpus(sample_papers):
 def test_empty_paper_list_does_not_crash():
     assert run_contradiction_agent([]) == []
     assert run_critic_agent([]) == []
-    gap = run_gap_finder([])
+    gap, chart = run_gap_finder([])
     assert isinstance(gap, str)
+    assert chart is None

@@ -10,12 +10,19 @@ topically adjacent) yet still distinct clusters -- adjacent-but-not-
 merged suggests a boundary that's under-explored rather than two
 unrelated fields. Returns the paper indices belonging to each of that
 pair, which gap_finder_agent hands to the LLM for framing.
+
+plot_gap_regions() renders the PCA-projected clusters so the gap
+statement isn't just LLM text -- it's visibly grounded in the actual
+embedding geometry a reviewer can inspect.
 """
 
 from typing import List, Optional, Tuple
 
+import matplotlib.figure
+import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
 from scipy.spatial.distance import cdist
 
 
@@ -56,3 +63,60 @@ def find_sparse_regions(
     idx_b = [i for i, l in enumerate(labels) if l == label_b]
 
     return idx_a, idx_b
+
+
+def plot_gap_regions(
+    embeddings: np.ndarray,
+    labels: np.ndarray,
+    idx_a: List[int],
+    idx_b: List[int],
+) -> matplotlib.figure.Figure:
+    """
+    2D PCA projection of all retrieved papers, colored by cluster, with
+    the two clusters that produced the gap statement outlined so a
+    reviewer can see *why* that pair was flagged as adjacent-but-sparse
+    rather than taking the LLM's framing on faith.
+    """
+    pca = PCA(n_components=2, random_state=42)
+    coords = pca.fit_transform(embeddings)
+
+    highlighted = set(idx_a) | set(idx_b)
+    other_mask = np.array([i not in highlighted for i in range(len(labels))])
+
+    fig, ax = plt.subplots(figsize=(6, 5))
+
+    if other_mask.any():
+        ax.scatter(
+            coords[other_mask, 0],
+            coords[other_mask, 1],
+            c=labels[other_mask],
+            cmap="tab10",
+            alpha=0.35,
+            s=40,
+            label="other clusters",
+        )
+
+    ax.scatter(
+        coords[idx_a, 0],
+        coords[idx_a, 1],
+        color="crimson",
+        edgecolors="black",
+        s=70,
+        label="cluster A (gap boundary)",
+    )
+    ax.scatter(
+        coords[idx_b, 0],
+        coords[idx_b, 1],
+        color="royalblue",
+        edgecolors="black",
+        s=70,
+        label="cluster B (gap boundary)",
+    )
+
+    ax.set_title("Cluster geometry behind the identified gap")
+    ax.set_xlabel("PCA component 1")
+    ax.set_ylabel("PCA component 2")
+    ax.legend(loc="best", fontsize=8)
+    fig.tight_layout()
+
+    return fig

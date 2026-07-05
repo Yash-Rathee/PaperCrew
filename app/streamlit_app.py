@@ -36,8 +36,42 @@ st.set_page_config(page_title="PaperCrew", layout="wide")
 st.title("PaperCrew")
 st.caption(f"Research Intelligence Brief generator — corpus: {CORPUS_NAME}")
 
+with st.expander("About this project", expanded=False):
+    st.markdown(
+        """
+PaperCrew is a **multi-agent research intelligence system**, not another
+semantic-search-and-summarize tool. A crew of five specialized agents
+processes each query: a **Scout** retrieves relevant papers, a
+**Contradiction Analyst** flags genuine disagreements between papers, a
+**Methodology Critic** scores each paper against a fixed rubric, a
+**Gap Finder** proposes an under-explored research direction from the
+embedding geometry, and a **Trend Forecaster** reads whether the topic
+is rising or plateauing over time. The result is assembled into a
+single Research Intelligence Brief below.
+"""
+    )
+
+# Pre-filled example queries so a visitor can try the app with one
+# click instead of typing — see roadmap notes on why this matters for
+# a skimming reviewer.
+EXAMPLE_QUERIES = [
+    "efficiency tradeoffs in retrieval-augmented generation",
+    "multi-agent LLM orchestration",
+    "long-context reasoning limitations in LLMs",
+]
+
+if "query_input" not in st.session_state:
+    st.session_state.query_input = ""
+
+st.write("Try an example:")
+example_cols = st.columns(len(EXAMPLE_QUERIES))
+for col, example in zip(example_cols, EXAMPLE_QUERIES):
+    if col.button(example, use_container_width=True):
+        st.session_state.query_input = example
+
 query = st.text_input(
     "Enter a research question or topic",
+    key="query_input",
     placeholder="e.g. efficiency tradeoffs in retrieval-augmented generation",
 )
 
@@ -66,6 +100,14 @@ if run_button:
 
     st.subheader("Identified Research Gap")
     st.info(brief.research_gap)
+    if brief.gap_chart is not None:
+        with st.expander("View clustering evidence behind this gap"):
+            st.pyplot(brief.gap_chart)
+            st.caption(
+                "Highlighted clusters (crimson / royalblue) are the two "
+                "topically adjacent-but-distinct groups whose sparse "
+                "boundary produced the gap statement above."
+            )
 
     st.subheader("Trend Read")
     st.write(brief.trend_summary)

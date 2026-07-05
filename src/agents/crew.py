@@ -99,6 +99,7 @@ def run_papercrew(query: str, top_k: int = DEFAULT_TOP_K) -> ResearchBrief:
             contradictions=[],
             methodology_reviews=[],
             research_gap="N/A — no papers retrieved.",
+            gap_chart=None,
             trend_summary="N/A — no papers retrieved.",
             trend_chart=None,
             retrieved_papers=[],
@@ -138,7 +139,7 @@ def run_papercrew(query: str, top_k: int = DEFAULT_TOP_K) -> ResearchBrief:
 
     contradictions = run_contradiction_agent(papers)
     methodology_reviews = run_critic_agent(papers)
-    research_gap = run_gap_finder(papers)
+    research_gap, gap_chart = run_gap_finder(papers)
     trend_summary, trend_chart = run_trend_agent(papers)
 
     consensus_summary = _summarize_consensus(papers, contradictions)
@@ -148,6 +149,7 @@ def run_papercrew(query: str, top_k: int = DEFAULT_TOP_K) -> ResearchBrief:
         contradictions=contradictions,
         methodology_reviews=methodology_reviews,
         research_gap=research_gap,
+        gap_chart=gap_chart,
         trend_summary=trend_summary,
         trend_chart=trend_chart,
         retrieved_papers=papers,

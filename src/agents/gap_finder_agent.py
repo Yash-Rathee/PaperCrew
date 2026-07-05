@@ -10,18 +10,30 @@ clusters is a CANDIDATE gap, not a confirmed discovery — it may just
 mean the intersection genuinely isn't useful. The prompt below keeps
 the LLM's output appropriately hedged.
 
-Depends on (to be scaffolded next):
+Also returns the underlying PCA/cluster chart alongside the gap
+statement, so the UI can show the evidence behind the claim rather
+than presenting it as unsupported LLM text (see gap_chart in
+ResearchBrief / streamlit_app.py).
+
+Depends on:
     src.analysis.clustering.cluster_embeddings(embeddings, n_clusters) -> labels
     src.analysis.clustering.find_sparse_regions(embeddings, labels) -> (idx_a, idx_b)
+    src.analysis.clustering.plot_gap_regions(embeddings, labels, idx_a, idx_b) -> Figure
     src.indexing.embedder.embed_texts(texts: list[str]) -> np.ndarray
     src.llm.clients.get_completion(prompt: str, system: str) -> str
     src.utils.schemas.RetrievedPaper
     src.utils.config.GAP_FINDER_N_CLUSTERS
 """
 
-from typing import List
+from typing import List, Optional, Tuple
 
-from src.analysis.clustering import cluster_embeddings, find_sparse_regions
+import matplotlib.figure
+
+from src.analysis.clustering import (
+    cluster_embeddings,
+    find_sparse_regions,
+    plot_gap_regions,
+)
 from src.indexing.embedder import embed_texts
 from src.llm.clients import get_completion
 from src.utils.schemas import RetrievedPaper
@@ -42,9 +54,14 @@ Respond with 2-4 sentences of plain text only, no JSON, no headers.
 """
 
 
-def run_gap_finder(papers: List[RetrievedPaper]) -> str:
+def run_gap_finder(
+    papers: List[RetrievedPaper],
+) -> Tuple[str, Optional[matplotlib.figure.Figure]]:
     if len(papers) < 4:
-        return "Not enough papers retrieved to identify a meaningful gap between clusters."
+        return (
+            "Not enough papers retrieved to identify a meaningful gap between clusters.",
+            None,
+        )
 
     embeddings = embed_texts([p.abstract for p in papers])
     n_clusters = min(GAP_FINDER_N_CLUSTERS, max(2, len(papers) // 2))
@@ -52,11 +69,14 @@ def run_gap_finder(papers: List[RetrievedPaper]) -> str:
     cluster_a_idx, cluster_b_idx = find_sparse_regions(embeddings, labels)
 
     if cluster_a_idx is None or cluster_b_idx is None:
-        return "No clear sparse region found between clusters in this result set."
+        return "No clear sparse region found between clusters in this result set.", None
 
     group_a = "\n".join(f"- {papers[i].title}: {papers[i].abstract[:200]}" for i in cluster_a_idx)
     group_b = "\n".join(f"- {papers[i].title}: {papers[i].abstract[:200]}" for i in cluster_b_idx)
 
     prompt = f"Group A:\n{group_a}\n\nGroup B:\n{group_b}"
 
-    return get_completion(prompt=prompt, system=SYSTEM_PROMPT)
+    gap_statement = get_completion(prompt=prompt, system=SYSTEM_PROMPT)
+    gap_chart = plot_gap_regions(embeddings, labels, cluster_a_idx, cluster_b_idx)
+
+    return gap_statement, gap_chart

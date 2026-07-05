@@ -10,6 +10,12 @@ from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field
 
+try:
+    import matplotlib.figure
+    _FigureType = matplotlib.figure.Figure
+except ImportError:  # pragma: no cover
+    _FigureType = object
+
 
 class RetrievedPaper(BaseModel):
     title: str
@@ -40,6 +46,7 @@ class ResearchBrief(BaseModel):
     contradictions: List[ContradictionReport]
     methodology_reviews: List[MethodologyReview]
     research_gap: str
+    gap_chart: Optional[Any] = None
     trend_summary: str
     trend_chart: Optional[Any] = None
     retrieved_papers: List[RetrievedPaper]
