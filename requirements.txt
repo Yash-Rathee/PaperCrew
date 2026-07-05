@@ -1,0 +1,16 @@
+sentence-transformers==3.4.1
+faiss-cpu==1.14.3
+crewai==1.15.1
+streamlit==1.45.1
+scikit-learn==1.6.1
+scipy==1.15.3
+umap-learn==0.5.7
+pandas==2.2.3
+numpy==2.2.6
+requests==2.32.3
+python-dotenv>=1.2.2,<2.0.0
+pydantic>=2.11.9,<2.13
+huggingface_hub==0.33.1
+matplotlib==3.10.3
+feedparser==6.0.11
+pytest==8.4.1

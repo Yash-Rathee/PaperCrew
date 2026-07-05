@@ -1,0 +1,33 @@
+# Environment / secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Data — keep the three files Streamlit Cloud needs, ignore everything else
+data/raw/*
+!data/raw/corpus.json
+data/processed/*
+!data/processed/embeddings.npy
+!data/processed/faiss.index
+
+# Generated brief exports (optional feature, not core pipeline)
+outputs/briefs/*
+!outputs/briefs/.gitkeep
